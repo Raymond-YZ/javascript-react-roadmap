@@ -83,3 +83,20 @@ test('a tagline lines up with its heading', async ({ app, page }) => {
     expect(await left('.tagline'), width + 'px').toBe(await left('h1'));
   }
 });
+
+test('long words in titles wrap inside their boxes', async ({ app, page }) => {
+  const long = structuredClone(modules);
+  long[0].title = 'useSyncExternalStoreWithSelectorAndMuchMore';
+  long[0].lessons[0].title = 'useSyncExternalStoreWithSelectorAndMuchMoreInOneVeryLongIdentifier';
+  await page.route('**/curriculum/index.json', (r) => r.fulfill({ json: { version: 1, modules: long } }));
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const hash of ['#/', '#/module/js-types', '#/lesson/js-types-equality', '#/practice', '#/progress']) {
+      await app.open(hash);
+      const spills = await page.locator('h1, h2, h3, p, .button, .plate, .row-name, .pager a').evaluateAll((els) =>
+        els.filter((el) => el.offsetParent && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline').map((el) => el.outerHTML.slice(0, 80)));
+      expect(spills, `${hash} at ${width}px`).toEqual([]);
+      expect(await page.locator('.places .plate').evaluateAll((els) => els.filter((el) => el.offsetWidth > el.closest('.place').offsetWidth).length)).toBe(0);
+    }
+  }
+});
