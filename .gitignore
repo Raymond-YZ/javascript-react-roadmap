@@ -3,3 +3,8 @@ design/
 # QA evidence — hub bookkeeping, never commit.
 qa-evidence/
 __pycache__/
+
+# Test tooling and output.
+node_modules/
+test-results/
+playwright-report/
