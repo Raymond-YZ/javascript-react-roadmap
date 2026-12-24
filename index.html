@@ -3,43 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12302f">
 <title>JS + React Roadmap</title>
+<link rel="preload" href="fonts/newsreader-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div id="app">
-  <aside id="sidebar">
-    <nav class="track-tabs" aria-label="Tracks" id="track-tabs"></nav>
-    <div class="side-progress">
-      <div class="side-progress-label"><span id="side-track-name">JavaScript track</span><span id="side-pct">0%</span></div>
-      <div class="bar"><div id="side-bar" class="bar-fill" style="width:0%"></div></div>
-    </div>
-    <div class="side-label">Track modules</div>
-    <nav id="module-nav" aria-label="Curriculum modules"></nav>
-    <div class="side-foot"><a href="#/progress">My progress &amp; reset</a></div>
-  </aside>
-  <div id="main">
-    <header id="topbar">
-      <div class="brand">
-        <span class="brand-mark">&lt;/&gt;</span>
-        <h1>JS + React Roadmap</h1>
-      </div>
-      <nav class="tabs" aria-label="Sections">
-        <a href="#/" data-tab="roadmap">Roadmap</a>
-        <a href="#/practice" data-tab="practice">Practice</a>
-        <a href="#/progress" data-tab="progress">Progress</a>
-      </nav>
-      <div class="ring-wrap" title="Overall completion">
-        <svg class="ring" width="46" height="46" viewBox="0 0 46 46">
-          <circle cx="23" cy="23" r="19" class="ring-bg"></circle>
-          <circle cx="23" cy="23" r="19" class="ring-fg" id="ring-fg"></circle>
-        </svg>
-        <span id="ring-pct">0%</span>
-      </div>
-    </header>
-    <main id="view" aria-live="polite"></main>
-  </div>
-</div>
+<header id="topbar">
+  <a class="brand" href="#/">JS + React Roadmap</a>
+  <nav class="sections" aria-label="Sections">
+    <a href="#/" data-tab="roadmap">Roadmap</a>
+    <a href="#/practice" data-tab="practice">Practice</a>
+    <a href="#/progress" data-tab="progress">Progress</a>
+  </nav>
+  <p class="tally"><span id="overall"></span><span id="houses-lit" role="status"></span></p>
+  <button type="button" id="throw">Throw a snowball</button>
+</header>
+<main id="view" class="village"></main>
+<footer id="footer"><p>Progress is saved in this browser. You can <a href="#/progress">export a backup</a> at any time.</p></footer>
+<p id="message" role="status"></p>
+<script src="js/progress.js"></script>
+<script src="js/markdown.js"></script>
+<script src="js/map.js"></script>
+<script src="js/village.js"></script>
+<script src="js/trail.js"></script>
+<script src="js/views.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
