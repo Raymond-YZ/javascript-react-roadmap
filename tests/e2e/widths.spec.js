@@ -1,5 +1,5 @@
 'use strict';
-const { test, expect, moduleById, progressWith } = require('./app.js');
+const { test, expect, modules, moduleById, progressWith } = require('./app.js');
 
 const PAGES = ['#/', '#/track/react', '#/module/js-types', '#/lesson/js-types-equality', '#/exercise/js-types-ex1', '#/practice', '#/progress', '#/nope'];
 
@@ -52,4 +52,34 @@ test('the map turns into a list in module order, and its houses lead to pages', 
   await expect(page.locator('#houses-lit')).toHaveText('1 of 13 houses lit');
   await page.locator('.crumb a').click();
   await expect(page.locator('h1')).toHaveText('JavaScript');
+});
+
+test('the top bar fits on one row or two, also when everything is done', async ({ app, page }) => {
+  await app.seed(progressWith({ mods: modules.map((m) => m.id) }));
+  await app.open('#/practice', 'Practice');
+  await expect(page.locator('#houses-lit')).toHaveText('13 of 13 houses lit');
+  for (const width of [1440, 1000, 920, 861, 860, 720, 500, 390, 360]) {
+    await page.setViewportSize({ width, height: 800 });
+    const bar = await page.evaluate(() => {
+      const box = (s) => document.querySelector('#topbar ' + s).getBoundingClientRect();
+      const row = (a, b) => box(a).top < box(b).bottom && box(b).top < box(a).bottom;
+      return {
+        height: document.getElementById('topbar').offsetHeight,
+        fits: ['.brand', '.sections', '.tally', '#throw'].every((s) => box(s).left >= 0 && box(s).right <= innerWidth),
+        throwBesideBrand: row('.brand', '#throw'),
+        tallyBesideSections: row('.sections', '.tally'),
+      };
+    });
+    expect(bar, width + 'px').toEqual({ height: expect.any(Number), fits: true, throwBesideBrand: true, tallyBesideSections: true });
+    expect(bar.height, width + 'px').toBeLessThanOrEqual(122); // scroll-padding-top in styles.css
+  }
+});
+
+test('a tagline lines up with its heading', async ({ app, page }) => {
+  for (const width of [390, 720, 860]) {
+    await page.setViewportSize({ width, height: 800 });
+    await app.open('#/module/js-this');
+    const left = (s) => page.locator(s).evaluate((el) => el.getBoundingClientRect().left);
+    expect(await left('.tagline'), width + 'px').toBe(await left('h1'));
+  }
 });

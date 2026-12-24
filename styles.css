@@ -399,16 +399,21 @@ p .marks { margin-right: 6px; }
   .places li:nth-child(3n + 2) .scenery { order: 2; }
 }
 
+@media (max-width: 920px) {
+  #topbar { column-gap: 12px; padding-inline: 16px; }
+  .brand { margin-right: 0; }
+}
+
 @media (max-width: 860px) {
   html { scroll-padding-top: 122px; }
   .wide-only { display: none; }
   .grove .scenery { --size: var(--phone-size) !important; left: var(--phone-x); }
 
-  #topbar { flex-wrap: wrap; justify-content: space-between; padding: 8px 16px; }
-  .brand { margin-right: 0; font-size: 1.22rem; }
-  #throw { order: 1; }
-  .sections { order: 2; gap: 16px; }
-  .tally { order: 3; flex-direction: column; margin: 0; font-size: 1rem; line-height: 1.25; text-align: right; }
+  #topbar { display: grid; grid-template: "brand throw throw" "sections sections tally" / auto 1fr auto; padding-block: 8px; }
+  .brand { font-size: 1.22rem; }
+  #throw { grid-area: throw; justify-self: end; }
+  .sections { grid-area: sections; gap: 16px; }
+  .tally { grid-area: tally; flex-direction: column; margin: 0; font-size: 1rem; line-height: 1.25; text-align: right; }
 
   .intro { padding-top: 28px; }
   .intro > p, .page-hero p { font-size: 1.2rem; }
@@ -417,12 +422,26 @@ p .marks { margin-right: 6px; }
   .finish { margin-top: 50px; }
   .grove + .finish { margin-top: 0; }
   .item-hero { padding: 30px 16px 0; text-align: left; }
+  .tagline { margin-inline: 0; }
   .prose { font-size: 1.16rem; }
   .code { margin-inline: -8px; }
   .code pre { padding: 14px 14px 16px; font-size: 0.86rem; }
   .page-hero { display: block; width: calc(100% - 32px); padding: 30px 0 0; }
   .columns { grid-template-columns: 1fr; width: calc(100% - 32px); }
   .problem { padding-top: 36px; }
+}
+
+@media (max-width: 380px) {
+  #topbar { column-gap: 8px; padding-inline: 12px; }
+  .sections { gap: 10px; font-size: 1rem; }
+  .tally { font-size: 0.94rem; }
+}
+
+@media (max-width: 350px) {
+  #topbar { grid-template: "brand throw" "sections sections" "tally tally" / auto 1fr; }
+  .brand { font-size: 1.1rem; }
+  #throw { padding-inline: 10px; font-size: 1rem; }
+  .tally { flex-direction: row; }
 }
 
 @media (max-width: 620px) {
