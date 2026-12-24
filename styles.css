@@ -287,6 +287,10 @@ p .marks { margin-right: 6px; }
 /* The module, opened beside its house. */
 .sheet { position: fixed; top: 84px; right: 28px; z-index: 15; width: 440px; max-height: calc(100vh - 112px); padding: 28px 30px 26px; overflow-y: auto; overscroll-behavior: contain; border-radius: 5px; background: #fff; box-shadow: 0 30px 60px -28px var(--shade); }
 .sheet.on-left { right: auto; left: 28px; }
+/* A sheet on the left covers the intro. What would stick out beside it goes too, and out of
+   reach of the keyboard. Only the h1 stays for screen readers. The space is kept. */
+.stage:has(~ .sheet.on-left:not([hidden])) .intro > :not(h1) { visibility: hidden; }
+.stage:has(~ .sheet.on-left:not([hidden])) .intro h1 { clip-path: inset(50%); }
 .sheet > .soft { margin-right: 44px; }
 .sheet h2 { margin: 4px 0 10px; font-size: 2.1rem; }
 .sheet [data-live], .module-page [data-live] { margin-bottom: 16px; }
