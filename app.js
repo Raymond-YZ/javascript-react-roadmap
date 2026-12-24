@@ -193,20 +193,26 @@ function escapeHtml(s) {
     .replace(/"/g, '&quot;');
 }
 
+// Code spans, bold and italics. Code is set aside first, because bold and
+// italic text often has code inside it.
+function renderInline(src) {
+  const codes = [];
+  return escapeHtml(src)
+    .replace(/\uE000/g, '')
+    .replace(/`([^`\n]+)`/g, (m, code) => '\uE000' + (codes.push(code) - 1) + '\uE000')
+    .replace(/\*\*(?=[^\s*])([^*]*[^\s*])\*\*/g, '<strong>$1</strong>')
+    // The stars must hug the words and stand outside them, so "a * b * c" and "a*b*c" stay as they are.
+    .replace(/(^|[^\w*])\*(?=[^\s*])([^*]*[^\s*])\*(?![\w*])/g, '$1<em>$2</em>')
+    .replace(/\uE000(\d+)\uE000/g, (m, n) => '<code>' + codes[+n] + '</code>');
+}
+
 function renderMarkdown(src) {
   if (!src) return '';
   const codeBlocks = [];
-  let text = String(src).replace(/```(\w*)\n([\s\S]*?)```/g, (m, lang, code) => {
+  const text = String(src).replace(/\uE000/g, '').replace(/```(\w*)\n([\s\S]*?)```/g, (m, lang, code) => {
     codeBlocks.push({ lang: (lang || 'javascript').toLowerCase(), code: code.replace(/\n$/, '') });
     return '\uE000CODE' + (codeBlocks.length - 1) + '\uE000';
   });
-  text = escapeHtml(text);
-  const inlineCodes = [];
-  text = text.replace(/`([^`\n]+)`/g, (m, c) => {
-    inlineCodes.push(c);
-    return '\uE000INLINE' + (inlineCodes.length - 1) + '\uE000';
-  });
-  const inline = (s) => s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   const lines = text.split('\n');
   let html = '';
   let i = 0;
@@ -221,13 +227,13 @@ function renderMarkdown(src) {
       i++;
     } else if (isHead(line)) {
       const level = line.match(/^#+/)[0].length;
-      html += '<h' + (level + 1) + '>' + inline(line.replace(/^#{1,3} /, '')) + '</h' + (level + 1) + '>';
+      html += '<h' + (level + 1) + '>' + renderInline(line.replace(/^#{1,3} /, '')) + '</h' + (level + 1) + '>';
       i++;
     } else if (isList(line)) {
       const ordered = /^\d+\. /.test(line);
       const items = [];
       while (i < lines.length && isList(lines[i])) {
-        items.push(inline(lines[i].replace(/^(- |\d+\. )/, '')));
+        items.push(renderInline(lines[i].replace(/^(- |\d+\. )/, '')));
         i++;
       }
       const tag = ordered ? 'ol' : 'ul';
@@ -240,10 +246,9 @@ function renderMarkdown(src) {
         parts.push(lines[i]);
         i++;
       }
-      html += '<p>' + inline(parts.join(' ')) + '</p>';
+      html += '<p>' + renderInline(parts.join(' ')) + '</p>';
     }
   }
-  html = html.replace(/\uE000INLINE(\d+)\uE000/g, (m, n) => '<code>' + inlineCodes[+n] + '</code>');
   return html;
 }
 
@@ -482,7 +487,7 @@ function viewLesson(mod, id) {
   }
   if (l.keyPoints && l.keyPoints.length) {
     html += '<div class="keypoints"><h4>Key takeaways</h4><ul>' +
-      l.keyPoints.map((k) => '<li>' + renderMarkdown(k).replace(/^<p>|<\/p>$/g, '') + '</li>').join('') + '</ul></div>';
+      l.keyPoints.map((k) => '<li>' + renderInline(k) + '</li>').join('') + '</ul></div>';
   }
   html += '<div class="complete-row">' + toggleBtn('lesson', id, done) + '</div></div>';
   html += '<div class="pager">' +
@@ -511,7 +516,7 @@ function viewExercise(mod, id) {
   }
   if (e.hints && e.hints.length) {
     html += '<div class="toggle-block"><button type="button" data-action="show-hints">Show hints (' + e.hints.length + ')</button>' +
-      '<ul class="hints-list hidden" id="hints-block">' + e.hints.map((h) => '<li>' + escapeHtml(h) + '</li>').join('') + '</ul></div>';
+      '<ul class="hints-list hidden" id="hints-block">' + e.hints.map((h) => '<li>' + renderInline(h) + '</li>').join('') + '</ul></div>';
   }
   html += '<div class="toggle-block"><button type="button" data-action="show-solution">Show solution</button>' +
     '<div id="solution-block" class="hidden">' + codeHtml(e.solution || '', 'javascript') + '</div></div>';
