@@ -16,6 +16,7 @@ const state = {
   curriculum: null, // { version, modules: [...] }: titles and ids, enough for every page but lessons and exercises
   moduleCache: {}, // id -> full module object
   progress: emptyProgress(),
+  track: 'javascript', // the track this tab shows. Another tab can save a different one.
   view: {}, // what is on screen: { name, track, moduleId }
   openModule: null, // the module whose sheet is open on the map
 };
@@ -43,11 +44,16 @@ async function ensureModule(mod) {
 
 /* ---------------- progress store ---------------- */
 
+let unsaved = false; // the last save failed, so memory is ahead of storage
+
+/** Reads what is saved, which another tab may have changed. */
 function loadProgress() {
+  if (unsaved) return;
   try {
-    state.progress = parseStored(localStorage.getItem(STORAGE_KEY));
+    const text = localStorage.getItem(STORAGE_KEY);
+    state.progress = text === null ? emptyProgress(state.track) : parseStored(text);
   } catch (e) {
-    /* storage unavailable: start empty */
+    /* storage unavailable: keep what is in memory */
   }
 }
 
@@ -55,20 +61,35 @@ function saveProgress() {
   state.progress.updatedAt = new Date().toISOString();
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.progress));
+    unsaved = false;
   } catch (e) {
-    /* storage unavailable: progress just won't persist */
+    unsaved = true; // storage unavailable: progress lasts until the page closes
   }
 }
 
+/** Every change goes through here, so it is made to the newest progress and never undoes another tab's. */
+function changeProgress(change) {
+  loadProgress();
+  change(state.progress);
+  saveProgress();
+  showChanges();
+}
+
 function resetProgress() {
-  state.progress = emptyProgress(state.progress.ui.track);
+  state.progress = emptyProgress(state.track);
   try {
     localStorage.removeItem(STORAGE_KEY);
-  } catch (e) {}
+    unsaved = false;
+  } catch (e) {
+    unsaved = true;
+  }
 }
 
 function setTrack(track) {
-  if (!isTrack(track) || track === state.progress.ui.track) return;
+  if (!isTrack(track)) return;
+  loadProgress(); // before the new track is set, because empty storage takes the current one
+  state.track = track;
+  if (state.progress.ui.track === track) return;
   state.progress.ui.track = track;
   saveProgress();
 }
@@ -219,7 +240,7 @@ function toPageTop(focusHeading) {
 }
 
 function showRoadmap(mod, isFirst) {
-  const track = state.progress.ui.track;
+  const track = state.track;
   const isFresh = state.view.name !== 'roadmap' || state.view.track !== track;
   const wasOpen = state.openModule !== null;
   if (isFresh) render(viewRoadmap(track), { name: 'roadmap', tab: 'roadmap', track });
@@ -293,8 +314,7 @@ async function route(isFirst = false) {
 function toggleItem(kind, id) {
   const mod = state.curriculum.modules.find((m) => itemsOf(m, kind).some((x) => x.id === id));
   const done = !isDone(state.progress, kind, id);
-  setDone(state.progress, kind, id, done);
-  progressChanged();
+  changeProgress((p) => setDone(p, kind, id, done));
   const s = moduleStats(mod, state.progress);
   const count = kind === 'lesson' ? `${s.lessonsDone} of ${s.lessonsTotal} lessons` : `${s.exDone} of ${s.exTotal} exercises`;
   say(`${done ? 'Marked complete' : 'No longer marked complete'}. ${count} done in ${mod.title}.`);
@@ -303,13 +323,13 @@ function toggleItem(kind, id) {
 function toggleModule(id) {
   const mod = findModule(id);
   const done = !moduleStats(mod, state.progress).complete;
-  setModuleDone(state.progress, mod, done);
-  progressChanged();
+  changeProgress((p) => setModuleDone(p, mod, done));
   say(done ? `${mod.title} is complete.` : `${mod.title} is no longer marked complete.`);
 }
 
-function progressChanged() {
-  saveProgress();
+/** Updates the open page in place. */
+function showChanges() {
+  if (!state.curriculum) return;
   showProgress();
   if (trail) trail.draw();
 }
@@ -352,7 +372,9 @@ async function importProgress(file) {
   const msg = document.getElementById('import-msg');
   try {
     state.progress = parseBackup(await file.text());
-    progressChanged();
+    state.track = state.progress.ui.track;
+    saveProgress();
+    showChanges();
     msg.textContent = 'Backup restored.';
   } catch (e) {
     msg.textContent = 'That file doesn\'t look like a progress backup. Nothing was changed.';
@@ -376,7 +398,7 @@ const ACTIONS = {
   'reset': () => {
     if (!window.confirm('Reset all progress? This clears every lesson and exercise in this browser.')) return;
     resetProgress();
-    showProgress();
+    showChanges();
     document.getElementById('import-msg').textContent = '';
     say('All progress was reset.', true);
   },
@@ -408,6 +430,16 @@ document.getElementById('throw').addEventListener('click', () => { if (village) 
 /* ---------------- boot ---------------- */
 
 loadProgress();
+state.track = state.progress.ui.track;
+
+/** Another tab saved something, or this page was frozen and may have missed it. */
+function catchUp() {
+  loadProgress();
+  showChanges();
+}
+window.addEventListener('storage', (ev) => { if (ev.key === STORAGE_KEY || ev.key === null) catchUp(); });
+window.addEventListener('pageshow', (ev) => { if (ev.persisted) catchUp(); });
+
 loadJson(INDEX_URL).then((data) => {
   state.curriculum = data;
   route(true);

@@ -295,7 +295,7 @@ const viewLoadError = (what, message) =>
 /* ---------------- progress on the page ---------------- */
 
 const itemButton = (next, words) => `<a class="button" href="${href(next.kind, next.item.id)}">${words}: ${escapeHtml(next.item.title)}</a>`;
-const nextOnTrack = () => firstIncomplete(trackModules(state.progress.ui.track), state.progress);
+const nextOnTrack = () => firstIncomplete(trackModules(state.track), state.progress);
 
 function nextUp(next, done) {
   if (!next) return `<h2>${done}</h2><p><a class="button" href="#/progress">Review your progress</a></p>`;
@@ -307,7 +307,7 @@ function nextUp(next, done) {
 /** What each data-live part of a page says. `id` is its data-module. */
 const LIVE = {
   'continue': () => {
-    const s = statsOf(trackModules(state.progress.ui.track), state.progress);
+    const s = statsOf(trackModules(state.track), state.progress);
     const next = nextOnTrack();
     return (next ? itemButton(next, s.done ? 'Continue' : 'Start') : '<a class="button" href="#/progress">Review your progress</a>') +
       `<p class="track-count">${s.done} of ${s.total} done on this track</p>`;

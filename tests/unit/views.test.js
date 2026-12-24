@@ -13,7 +13,7 @@ const hostileModule = (id, track) => ({
 let run;
 beforeEach(() => {
   run = loadApp(['js/progress.js', 'js/markdown.js', 'js/map.js', 'js/views.js'], {
-    state: { curriculum: { modules: [hostileModule('a' + HOSTILE, 'javascript'), hostileModule('b', 'react')] }, view: {} },
+    state: { curriculum: { modules: [hostileModule('a' + HOSTILE, 'javascript'), hostileModule('b', 'react')] }, view: {}, track: 'javascript' },
   });
   run('state.progress = emptyProgress()');
 });
