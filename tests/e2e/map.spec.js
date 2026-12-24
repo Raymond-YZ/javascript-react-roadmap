@@ -216,3 +216,30 @@ test('modules without a place on the map get a house and open', async ({ app, pa
   await place(page, 'js-new-4').click();
   await expect(page.locator('#sheet h2')).toHaveText(extra[4].title);
 });
+
+test('the ground repeats without a seam', async ({ app, page }) => {
+  await app.open('#/', 'JavaScript');
+  for (const ground of ['--ground-day', '--ground-night']) {
+    // How often each edge of the picture changes color, from top to bottom.
+    const [left, right] = await page.evaluate(async (name) => {
+      const image = new Image();
+      image.src = document.getElementById('view').style.getPropertyValue(name).slice(5, -2);
+      await image.decode();
+      const canvas = Object.assign(document.createElement('canvas'), { width: 1400, height: 1500 });
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      context.drawImage(image, 0, 0);
+      return [0, 1399].map((x) => {
+        const { data } = context.getImageData(x, 0, 1, 1500);
+        const marks = [];
+        for (let y = 1; y < 1500; y++) {
+          const isLand = (row) => Math.abs(data[row * 4] - data[0]) < 6;
+          if (isLand(y - 1) && !isLand(y)) marks.push(y);
+        }
+        return marks;
+      });
+    }, ground);
+    expect(left.length).toBeGreaterThan(0);
+    expect(right.length).toBe(left.length);
+    left.forEach((y, i) => expect(Math.abs(y - right[i])).toBeLessThanOrEqual(3));
+  }
+});

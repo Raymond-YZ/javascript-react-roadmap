@@ -158,7 +158,10 @@ const mountVillage = (() => {
     return `<svg viewBox="${VIEW_BOX[kind]}" focusable="false">${draw('day')}<g class="at-night">${draw('night')}</g>${lights}</svg>`;
   }
 
-  /** Snowfields and contour lines, as a tile that repeats every 1400 x 1500 px. */
+  /**
+   * Snowfields and contour lines, as a tile that repeats every 1400 x 1500 px. Each shape is also
+   * drawn one tile to either side, so lines that leave the tile go on in the next one.
+   */
   function groundPicture({ land, field, contour }) {
     const blob = (cx, cy, rx, ry, phase) => {
       const points = Array.from({ length: 12 }, (_, i) => {
@@ -166,6 +169,9 @@ const mountVillage = (() => {
         const wobble = 1 + 0.12 * Math.sin(3 * angle + phase) + 0.07 * Math.sin(5 * angle + 2 * phase);
         return [cx + Math.cos(angle) * rx * wobble, cy + Math.sin(angle) * ry * wobble];
       });
+      return [0, -1400, 1400].map((shift) => outline(points.map(([x, y]) => [x + shift, y]))).join('');
+    };
+    const outline = (points) => {
       const middle = (a, b) => `${((a[0] + b[0]) / 2).toFixed(0)} ${((a[1] + b[1]) / 2).toFixed(0)}`;
       return `M${middle(points[11], points[0])}${points
         .map((p, i) => `Q${p[0].toFixed(0)} ${p[1].toFixed(0)} ${middle(p, points[(i + 1) % 12])}`)
