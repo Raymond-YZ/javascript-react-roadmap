@@ -194,6 +194,7 @@ const mountVillage = (() => {
 
   const FLIGHT_MS = 480;
   const GLOW_MS = 5000;
+  const SHORTEST_DUSK = 48; // px of scroll
   const clamp = (value) => Math.min(1, Math.max(0, value));
 
   /**
@@ -201,9 +202,10 @@ const mountVillage = (() => {
    * Inside `map`: [data-scenery="tree|cabin|cottage|chapel"], [data-day-ends] on the last text that sits
    * straight on the snow, and [data-night-by] on the last panel.
    * onHouseHit gets the house a snowball lit, and onNoTarget runs when a throw finds nothing in view.
+   * topCover returns how many pixels at the top of the window are covered, so text there is out of sight.
    * Returns { throwAtHouse, destroy }.
    */
-  function mountVillage(map, { onHouseHit, onNoTarget } = {}) {
+  function mountVillage(map, { onHouseHit, onNoTarget, topCover = () => 0 } = {}) {
     const stop = new AbortController();
     const { signal } = stop;
     const running = new Set();
@@ -240,12 +242,17 @@ const mountVillage = (() => {
     const updateNight = () => {
       frame = 0;
       if (!dayEnds || !nightBy) return;
-      const start = scrollY + dayEnds.getBoundingClientRect().bottom;
-      const end = scrollY + nightBy.getBoundingClientRect().top - innerHeight * 0.8;
+      const start = scrollY + dayEnds.getBoundingClientRect().bottom - topCover();
+      const beforeLastPanel = scrollY + nightBy.getBoundingClientRect().top - innerHeight * 0.8;
+      const bottom = document.documentElement.scrollHeight - innerHeight;
+      // Night is complete at the bottom of the page at the latest. In a very tall window the
+      // text may never leave, or only just, and then the page stays in daylight.
+      const end = Math.min(Math.max(beforeLastPanel, start + SHORTEST_DUSK), bottom);
       // 50 steps, so the whole map isn't repainted on every pixel of scroll.
-      const progress = reducedMotion.matches
-        ? 0
-        : Math.round(clamp((scrollY - start) / Math.max(1, end - start)) * 50) / 50;
+      const progress =
+        reducedMotion.matches || end - start < SHORTEST_DUSK
+          ? 0
+          : Math.round(clamp((scrollY - start) / (end - start)) * 50) / 50;
       if (progress === shown) return;
       shown = progress;
       const fade = clamp((progress - 0.36) / 0.36);

@@ -210,6 +210,39 @@ test.describe('day and night', () => {
     });
   }
 
+  // Where the bottom of the page comes before the last panel would have brought the night.
+  for (const [width, height, hash] of [[1440, 2400, '#/practice'], [1024, 1366, '#/'], [1024, 1366, '#/progress'], [2560, 1440, '#/progress']]) {
+    test(`${hash} still turns to night in a ${width}x${height} window, once its heading is gone`, async ({ app, page }) => {
+      await page.setViewportSize({ width, height });
+      await app.open(hash);
+      expect(await night(page)).toBe(0);
+      const max = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+      const shown = () => page.evaluate(() => {
+        const view = document.getElementById('view');
+        const bar = document.getElementById('topbar').getBoundingClientRect().bottom;
+        return { changing: Number(view.style.getPropertyValue('--dusk')) > 0, text: view.querySelector('[data-day-ends]').getBoundingClientRect().bottom > bar + 1 };
+      });
+      for (let y = 0; y <= max; y += Math.max(5, max / 60)) {
+        await page.evaluate((to) => new Promise((done) => { scrollTo(0, to); requestAnimationFrame(() => requestAnimationFrame(done)); }), y);
+        const { changing, text } = await shown();
+        expect(changing && text, 'at ' + y).toBe(false);
+      }
+      await toBottom(page);
+      await expect.poll(() => night(page)).toBe(1);
+    });
+  }
+
+  for (const [width, height, hash] of [[2560, 1440, '#/'], [1440, 2400, '#/'], [1440, 2400, '#/progress']]) {
+    test(`${hash} stays day in a ${width}x${height} window, where its heading never leaves`, async ({ app, page }) => {
+      await page.setViewportSize({ width, height });
+      await app.open(hash);
+      await toBottom(page);
+      await page.waitForTimeout(200);
+      expect(await night(page)).toBe(0);
+      await expect(page.locator('#view')).toHaveAttribute('style', /--dusk: 0;/);
+    });
+  }
+
   test.describe('with reduced motion', () => {
     test.use({ contextOptions: { reducedMotion: 'reduce' } });
     test('it stays day, nothing flies, and a throw still lights a house', async ({ app, page }) => {

@@ -104,7 +104,10 @@ function render(page, next) {
   view.className = 'village view-' + next.name;
   view.innerHTML = page.html;
   document.title = page.title + ' · ' + APP_NAME;
+  const topbar = document.getElementById('topbar');
   village = mountVillage(view, {
+    // How much of the window's top edge the top bar covers.
+    topCover: () => (getComputedStyle(topbar).position === 'sticky' ? topbar.offsetHeight : 0),
     onHouseHit(house) {
       const mod = house.dataset.house && findModule(house.dataset.house);
       say(mod ? `The windows of ${mod.title} glow for a moment. Your progress is unchanged.` : 'The windows glow for a moment.');
