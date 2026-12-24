@@ -58,6 +58,20 @@ daylight and nothing flies.
 `progress.js`, `markdown.js` and `map.js` don't touch the page, so Node can
 load them with `require`.
 
+## Tests
+
+The app needs nothing installed. The tests need Node 22 or newer:
+
+```bash
+npm install
+npx playwright install chromium   # once
+npm test                          # or test:unit, test:e2e
+```
+
+`tests/unit` runs in Node alone. `tests/e2e` runs the app in Chromium, on
+port 8799 (`TEST_PORT` changes it), so a running app is left alone. Set
+`CHROMIUM_PATH` to use a browser you already have instead of installing one.
+
 ## Notes
 
 - To add a module, add it to `curriculum/index.json` and
