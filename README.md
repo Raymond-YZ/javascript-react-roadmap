@@ -75,6 +75,8 @@ port 8799 (`TEST_PORT` changes it), so a running app is left alone. Set
 
 ## Notes
 
+- After changing `styles.css`, `app.js` or a file in `js/`, raise every `?v=`
+  in `index.html`, so browsers don't mix old and new files.
 - To add a module, add it to `curriculum/index.json` and
   `curriculum/modules/`. It gets a spot below the map on its own. To choose
   the spot, add a line to `MAPS` in `js/map.js`.
