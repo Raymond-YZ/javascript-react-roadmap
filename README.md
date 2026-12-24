@@ -21,8 +21,8 @@ curriculum in `curriculum/`.
 ## Layout
 
 The roadmap is a snowy village where every house is a module. Pages turn from
-day to night as you scroll. In a window so tall that a page's heading never
-scrolls away, that page stays in daylight.
+day to night as you scroll. In a very tall window, where a page's opening text
+stays in view or only just leaves, that page stays in daylight.
 
 - **Roadmap**: a map for each track. Switch with the JavaScript / React links.
   Pick a house to open its module beside it. On narrow screens the map is a
