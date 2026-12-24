@@ -2,8 +2,8 @@
 
 A local, dependency-free web app for working through the JavaScript and
 React curriculum: 13 modules (7 JavaScript, 6 React), 51 lessons, 53
-exercises. Progress is saved in your browser — close the app and reopen
-it, everything is still there.
+exercises. Progress is saved in your browser: close the app and reopen
+it, and everything is still there.
 
 ## Run it
 
@@ -15,23 +15,54 @@ Opens at **http://127.0.0.1:8765/**. The port is fixed on purpose: the
 browser ties saved data to the address, so a stable port means your
 progress is always found in the same place.
 
-No build step, no dependencies — just `index.html` + `styles.css` +
-`app.js`, with the curriculum in `curriculum/`.
+No build step and no dependencies: plain HTML, CSS and scripts, with the
+curriculum in `curriculum/`.
 
 ## Layout
 
-- **Roadmap** — modules for the active track, with per-module progress.
-  Switch tracks with the JavaScript / React tabs in the left rail.
-- **Module pages** — lessons and exercises per module, plus an
-  "I already know this" toggle that marks a whole module complete
-  (and toggles back off).
-- **Practice** — every exercise, grouped by track and module.
-- **Progress** — per-track bars, a module checklist, and JSON
-  Export / Import backup of your progress.
+The roadmap is a snowy village that turns from day to night as you scroll.
+Every house is a module.
+
+- **Roadmap**: a map for each track. Switch with the JavaScript / React links.
+  Pick a house to open its module beside it. On narrow screens the map is a
+  list, and a module is a page of its own.
+- **Windows**: each finished lesson lights one window. When every lesson and
+  exercise is done, the house also gets smoke and light on the snow. The
+  capstone has three lessons, so the chapel's tower window lights when all of
+  its exercises are done.
+- **Modules**: lessons and exercises, plus an "I already know this" button that
+  marks a whole module complete (and toggles back off).
+- **Practice**: every exercise, grouped by track and module.
+- **Progress**: a bar and a module checklist per track, Export / Import
+  backup of your progress as JSON, and reset.
+- **Throw a snowball**: click the map, or use the button. A hit makes windows
+  glow for a few seconds and never changes your progress.
+
+With reduced motion turned on in your system settings, the page stays in
+daylight and nothing flies.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `index.html`, `styles.css` | The page frame and all styles |
+| `app.js` | State, addresses, saving, and what every button does |
+| `js/views.js` | The HTML of each page, and bringing it in line with your progress |
+| `js/progress.js` | Reading, changing and counting progress |
+| `js/markdown.js` | Lesson text and code colors |
+| `js/map.js` | Where each house stands |
+| `js/village.js` | Houses, firs, nightfall and snowballs |
+| `js/trail.js` | The lake and the footprints on the map |
+| `fonts/` | The Newsreader font and its license |
+
+`progress.js`, `markdown.js` and `map.js` don't touch the page, so Node can
+load them with `require`.
 
 ## Notes
 
-- `design/` holds the approved UI mockups and is gitignored — mockups
+- To add a module, add it to `curriculum/index.json` and
+  `curriculum/modules/`. It gets a spot below the map on its own. To choose
+  the spot, add a line to `MAPS` in `js/map.js`.
+- `docs/village-map.md` records the design decisions.
+- `design/` holds the approved UI mockups and is gitignored, so mockups
   never get committed.
-- Curriculum content lives in `curriculum/index.json` +
-  `curriculum/modules/*.json` and is fetched at runtime.
