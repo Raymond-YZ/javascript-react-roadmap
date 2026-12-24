@@ -198,6 +198,18 @@ test('footprints lead to the module in progress and on to the open one', async (
   await expect(place(page, 'js-this')).toHaveClass(/is-here/);
 });
 
+test('footprints reach the last house when the track is done', async ({ app, page }) => {
+  await app.seed(progressWith({ mods: modules.filter((m) => m.track === 'javascript').map((m) => m.id) }));
+  await app.open('#/', 'JavaScript');
+  await expect(page.locator('.trail ellipse').first()).toBeAttached();
+  const distance = await page.evaluate(() => {
+    const door = document.querySelector('.places [data-house="js-modules"]').getBoundingClientRect();
+    const prints = [...document.querySelectorAll('.trail > g:first-of-type > ellipse')].map((el) => el.getBoundingClientRect());
+    return Math.min(...prints.map((p) => Math.hypot(p.x - (door.x + door.width * 0.38), p.y - door.bottom)));
+  });
+  expect(distance).toBeLessThan(60);
+});
+
 test('modules without a place on the map get a house and open', async ({ app, page }) => {
   const extra = Array.from({ length: 5 }, (_, i) => ({ id: 'js-new-' + i, title: `A brand new module with a rather long title, number ${i}`, tagline: '', track: 'javascript', estimatedMinutes: 30,
     lessons: Array.from({ length: 7 }, (_, n) => ({ id: `js-new-${i}-${n}`, title: 'Lesson ' + n, minutes: 5 })), exercises: [] }));

@@ -114,10 +114,13 @@ function render(page, next) {
   if (next.name === 'roadmap') {
     const mods = trackModules(next.track);
     const stage = view.querySelector('.stage');
-    trail = mountTrail(stage, layoutMap(next.track, mods).lake, () => ({
-      reached: Math.max(0, mods.findIndex((m) => !moduleStats(m, state.progress).complete)),
-      target: mods.findIndex((m) => m.id === state.openModule),
-    }));
+    trail = mountTrail(stage, layoutMap(next.track, mods).lake, () => {
+      const unfinished = mods.findIndex((m) => !moduleStats(m, state.progress).complete);
+      return {
+        reached: unfinished < 0 ? Math.max(0, mods.length - 1) : unfinished, // all done: the last house
+        target: mods.findIndex((m) => m.id === state.openModule),
+      };
+    });
   }
   showProgress();
   for (const a of document.querySelectorAll('.sections a')) {
