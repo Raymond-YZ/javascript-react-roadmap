@@ -143,12 +143,41 @@ function markOpenPlace() {
   }
 }
 
+/** Where the part of the window starts that the top bar leaves free. */
+const topEdge = () => Math.max(0, document.getElementById('topbar').getBoundingClientRect().bottom);
+
 /** Puts the sheet on the side away from its house, so the house stays in view. */
 function placeSheet() {
   if (!state.openModule) return;
   const sheet = document.getElementById('sheet');
   const house = placeLink(state.openModule).getBoundingClientRect();
   sheet.classList.toggle('on-left', house.right > window.innerWidth - sheet.offsetWidth - 40);
+  skipCovered();
+}
+
+/**
+ * Tab skips links on the map that the open sheet hides. The sheet stays put while the page
+ * scrolls, so a link out of view counts as hidden too when it would scroll in behind the sheet.
+ */
+function skipCovered() {
+  const sheet = document.getElementById('sheet');
+  if (!sheet) return;
+  const cover = sheet.getBoundingClientRect(); // empty while the sheet is hidden
+  const top = topEdge();
+  for (const a of view.querySelectorAll('.places a, .last a')) {
+    const box = a.getBoundingClientRect();
+    const beside = box.left < cover.left || box.right > cover.right;
+    const inWindow = box.bottom > top && box.top < window.innerHeight;
+    const above = box.top < cover.top, below = box.bottom > cover.bottom;
+    if (beside || (inWindow && (above || below))) a.removeAttribute('tabindex');
+    else a.tabIndex = -1;
+  }
+}
+
+/** Scrolls a house into the window, unless it is there already. */
+function showPlace(link) {
+  const box = link.getBoundingClientRect();
+  if (box.top < topEdge() || box.bottom > window.innerHeight) link.scrollIntoView({ block: 'center', behavior: 'instant' });
 }
 
 function openSheet(mod) {
@@ -161,10 +190,7 @@ function openSheet(mod) {
   markOpenPlace();
   document.title = mod.title + ' · ' + APP_NAME;
 
-  const link = placeLink(mod.id);
-  const box = link.getBoundingClientRect();
-  const top = document.getElementById('topbar').offsetHeight;
-  if (box.top < top || box.bottom > window.innerHeight) link.scrollIntoView({ block: 'center', behavior: 'instant' });
+  showPlace(placeLink(mod.id));
   placeSheet();
   sheet.querySelector('h2').focus({ preventScroll: true });
 }
@@ -175,7 +201,10 @@ function closeSheet() {
   document.getElementById('sheet').hidden = true;
   document.title = TRACKS[state.view.track].name + ' · ' + APP_NAME;
   markOpenPlace();
-  if (link) link.focus({ preventScroll: true });
+  skipCovered();
+  if (!link) return;
+  showPlace(link);
+  link.focus({ preventScroll: true });
 }
 
 /* ---------------- router ---------------- */
@@ -384,6 +413,7 @@ loadJson(INDEX_URL).then((data) => {
   route(true);
   window.addEventListener('hashchange', () => route());
   window.addEventListener('resize', placeSheet);
+  window.addEventListener('scroll', () => { if (state.openModule) skipCovered(); }, { passive: true });
   // A module moves between the map and its own page when the window crosses the list width.
   listScreen.addEventListener('change', () => {
     if (state.openModule || state.view.name === 'module') route();

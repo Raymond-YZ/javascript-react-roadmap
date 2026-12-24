@@ -119,12 +119,12 @@ function viewRoadmap(track) {
         <ol class="places">${places}</ol>
         ${map.trees.map((t) => tree(`--size: ${t.size}px; left: ${t.x}%; top: ${t.y}px`)).join('')}
       </section>
+      <section class="sheet" id="sheet" aria-labelledby="sheet-title" hidden></section>
       <section class="last">
         ${tree('--size: 70px; left: 15%; top: 6px')}
         ${tree('--size: 56px; left: 37%; top: 34px', 'list-only')}
         <div class="panel warm" data-night-by>${live('next-up')}</div>
-      </section>
-      <section class="sheet" id="sheet" aria-labelledby="sheet-title" hidden></section>`,
+      </section>`,
   };
 }
 

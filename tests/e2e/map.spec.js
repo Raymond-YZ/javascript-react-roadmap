@@ -81,6 +81,76 @@ test('resizing the window keeps the open panel off its house', async ({ app, pag
   })).toBe(false);
 });
 
+test('closing a panel brings its house back into the window', async ({ app, page }) => {
+  await app.open('#/module/js-types', 'JavaScript');
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect(place(page, 'js-types')).not.toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(place(page, 'js-types')).toBeFocused();
+  await expect(place(page, 'js-types')).toBeInViewport({ ratio: 1 });
+});
+
+test('closing a panel does not scroll when its house is in the window', async ({ app, page }) => {
+  await app.open('#/module/js-prototypes', 'JavaScript');
+  await page.evaluate(() => scrollTo(0, 250));
+  await page.keyboard.press('Escape');
+  await expect(place(page, 'js-prototypes')).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(250);
+});
+
+test.describe('the keyboard and an open panel', () => {
+  const focusedPlace = (page) => page.evaluate(() => document.activeElement.dataset.place || document.activeElement.className);
+  /** Houses that Tab reaches, and whether the panel hid any of them completely at that moment. */
+  async function walk(page) {
+    await page.evaluate(() => { scrollTo(0, 0); document.querySelector('h1').focus({ preventScroll: true }); });
+    const reached = [], hidden = [];
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press('Tab');
+      const now = await page.evaluate(() => {
+        const a = document.activeElement, sheet = document.getElementById('sheet');
+        if (sheet.contains(a) || a.closest('.last') || a === document.body) return null;
+        if (!a.dataset.place) return { };
+        const b = a.getBoundingClientRect(), s = sheet.getBoundingClientRect();
+        return { id: a.dataset.place, hidden: !sheet.hidden && b.left >= s.left && b.right <= s.right && b.top >= s.top && b.bottom <= s.bottom };
+      });
+      if (!now) break;
+      if (now.id) reached.push(now.id);
+      if (now.hidden) hidden.push(now.id);
+    }
+    return { reached, hidden };
+  }
+
+  test('Shift+Tab from its heading goes to the houses, and Tab leads out to the last panel', async ({ app, page }) => {
+    await app.open('#/module/js-prototypes', 'JavaScript');
+    await expect(page.locator('#sheet h2')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    expect(moduleById(await focusedPlace(page))).toBeTruthy();
+    await page.locator('#sheet a').last().focus();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.last .button')).toBeFocused();
+  });
+
+  test('Tab skips houses the panel covers, until it closes', async ({ app, page }) => {
+    await app.open('#/module/js-prototypes', 'JavaScript');
+    const open = await walk(page);
+    expect(open.hidden).toEqual([]);
+    expect(open.reached).toContain('js-prototypes');
+    expect(open.reached).not.toContain('js-this');
+    await page.keyboard.press('Escape');
+    await expect(place(page, 'js-prototypes')).toBeFocused();
+    expect((await walk(page)).reached).toHaveLength(7);
+  });
+
+  test('a resize that uncovers a house brings it back', async ({ app, page }) => {
+    await app.open('#/module/js-prototypes', 'JavaScript');
+    await expect(place(page, 'js-this')).toHaveAttribute('tabindex', '-1');
+    await page.setViewportSize({ width: 2560, height: 900 });
+    await expect(place(page, 'js-this')).not.toHaveAttribute('tabindex');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(place(page, 'js-this')).toHaveAttribute('tabindex', '-1');
+  });
+});
+
 /** The colors along a line that leaves `locator` to the left, as relative luminance. */
 async function luminanceOutside(page, locator, distance) {
   const box = await locator.boundingBox();
