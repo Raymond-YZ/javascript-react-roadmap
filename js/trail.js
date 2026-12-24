@@ -15,7 +15,7 @@ function lakeShape({ x, y, rx, ry }, width, shore) {
       y: y + Math.sin(angle) * (ry + shore) * wobble,
     };
   });
-  return smoothPath(points);
+  return smoothPath(points, true);
 }
 
 /** Pairs of boot marks along `path` between two distances. */

@@ -64,3 +64,10 @@ test('smoothPath passes through every point', () => {
   assert.match(d, /^M0\.0 0\.0C.* 10\.0 5\.0C.* 20\.0 0\.0$/);
   assert.doesNotMatch(d, /NaN/);
 });
+
+test('a closed path has no corner where it ends', () => {
+  const d = smoothPath([{ x: 10, y: 0 }, { x: 0, y: 10 }, { x: -10, y: 0 }, { x: 0, y: -10 }, { x: 10, y: 0 }], true);
+  const n = d.match(/-?[\d.]+/g).map(Number);
+  const leaving = [n[2] - n[0], n[3] - n[1]], arriving = [n.at(-2) - n.at(-4), n.at(-1) - n.at(-3)];
+  assert.deepEqual(leaving.map((v) => v.toFixed(1)), arriving.map((v) => v.toFixed(1)));
+});

@@ -63,15 +63,16 @@ function houseKind(mod) {
   return mod.track === 'react' ? 'cottage' : 'cabin';
 }
 
-/** A smooth line through points, as an svg path. */
-function smoothPath(points) {
+/** A smooth line through points, as an svg path. A closed one ends at its first point, without a corner there. */
+function smoothPath(points, closed = false) {
   if (points.length === 0) return '';
   const at = (x, y) => x.toFixed(1) + ' ' + y.toFixed(1);
   const pull = 0.19;
   let d = 'M' + at(points[0].x, points[0].y);
   for (let i = 0; i < points.length - 1; i++) {
     const from = points[i], to = points[i + 1];
-    const before = points[i - 1] || from, after = points[i + 2] || to;
+    const before = points[i - 1] || (closed ? points[points.length - 2] : from);
+    const after = points[i + 2] || (closed ? points[1] : to);
     d += 'C' + at(from.x + (to.x - before.x) * pull, from.y + (to.y - before.y) * pull) + ' ' +
       at(to.x - (after.x - from.x) * pull, to.y - (after.y - from.y) * pull) + ' ' + at(to.x, to.y);
   }
