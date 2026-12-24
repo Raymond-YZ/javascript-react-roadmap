@@ -57,14 +57,14 @@ function mountTrail(stage, lake, getState) {
       return { x: box.left - base.left + box.width * 0.38, y: box.bottom - base.top };
     });
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    // How far along the trail each door is: the length of the trail that ends there,
-    // measured on the whole trail because its last curve depends on the next door.
+    // How far along the trail each door is. Measuring the path is slow, so it is done once for all doors.
     path.setAttribute('d', smoothPath(doors));
     const length = doors.length > 1 ? path.getTotalLength() : 0;
+    const samples = [];
+    for (let at = 0; at < length; at += 4) samples.push({ at, point: path.getPointAtLength(at) });
     const stops = doors.map((door) => {
       let best = 0, nearest = Infinity;
-      for (let at = 0; at <= length && length > 0; at += 4) {
-        const point = path.getPointAtLength(at);
+      for (const { at, point } of samples) {
         const distance = Math.hypot(point.x - door.x, point.y - door.y);
         if (distance < nearest) { nearest = distance; best = at; }
       }
