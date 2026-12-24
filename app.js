@@ -137,6 +137,14 @@ function markOpenPlace() {
   }
 }
 
+/** Puts the sheet on the side away from its house, so the house stays in view. */
+function placeSheet() {
+  if (!state.openModule) return;
+  const sheet = document.getElementById('sheet');
+  const house = placeLink(state.openModule).getBoundingClientRect();
+  sheet.classList.toggle('on-left', house.right > window.innerWidth - sheet.offsetWidth - 40);
+}
+
 function openSheet(mod) {
   const sheet = document.getElementById('sheet');
   state.openModule = mod.id;
@@ -151,8 +159,7 @@ function openSheet(mod) {
   const box = link.getBoundingClientRect();
   const top = document.getElementById('topbar').offsetHeight;
   if (box.top < top || box.bottom > window.innerHeight) link.scrollIntoView({ block: 'center', behavior: 'instant' });
-  // On the side away from the house, so the house stays in view.
-  sheet.classList.toggle('on-left', box.right > window.innerWidth - sheet.offsetWidth - 40);
+  placeSheet();
   sheet.querySelector('h2').focus({ preventScroll: true });
 }
 
@@ -370,6 +377,7 @@ loadJson(INDEX_URL).then((data) => {
   state.curriculum = data;
   route(true);
   window.addEventListener('hashchange', () => route());
+  window.addEventListener('resize', placeSheet);
   // A module moves between the map and its own page when the window crosses the list width.
   listScreen.addEventListener('change', () => {
     if (state.openModule || state.view.name === 'module') route();
