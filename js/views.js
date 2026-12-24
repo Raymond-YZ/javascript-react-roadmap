@@ -15,7 +15,7 @@ const trackModules = (track) => state.curriculum.modules.filter((m) => m.track =
 const findModule = (id) => state.curriculum.modules.find((m) => m.id === id) || null;
 const moduleNumber = (mod) => trackModules(mod.track).findIndex((m) => m.id === mod.id) + 1;
 const href = (kind, id) => '#/' + kind + '/' + escapeHtml(encodeURIComponent(id));
-const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+const plural = (n, word) => escapeHtml(n) + ' ' + word + (n === 1 ? '' : 's');
 
 function duration(mins) {
   if (mins < 90) return 'about ' + mins + ' minutes';
@@ -42,7 +42,7 @@ const live = (name, tag = 'div', moduleId = '') =>
 const itemRow = (kind, item) =>
   `<li><a href="${href(kind, item.id)}"><span class="tick" data-tick="${escapeHtml(item.id)}" data-kind="${kind}"></span>` +
   `<span class="row-name">${escapeHtml(item.title)}</span>` +
-  `<span class="row-note">${kind === 'lesson' ? (item.minutes ? item.minutes + ' min' : '') : escapeHtml(item.difficulty || '')}</span></a></li>`;
+  `<span class="row-note">${kind === 'lesson' ? (item.minutes ? escapeHtml(item.minutes) + ' min' : '') : escapeHtml(item.difficulty || '')}</span></a></li>`;
 const itemList = (kind, items) => `<ul class="rows">${items.map((item) => itemRow(kind, item)).join('')}</ul>`;
 
 const toggleButton = (kind, id) =>

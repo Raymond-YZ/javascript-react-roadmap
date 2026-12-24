@@ -6,7 +6,7 @@ const loadApp = require('./load-app.js');
 const HOSTILE = '"><img src=x onerror=alert(1)>';
 const hostileModule = (id, track) => ({
   id, track, title: HOSTILE + id, tagline: HOSTILE, estimatedMinutes: 60,
-  lessons: [{ id: 'l' + HOSTILE + id, title: HOSTILE, minutes: 5, body: HOSTILE, comparisonNote: HOSTILE, keyPoints: [HOSTILE] }],
+  lessons: [{ id: 'l' + HOSTILE + id, title: HOSTILE, minutes: HOSTILE, body: HOSTILE, comparisonNote: HOSTILE, keyPoints: [HOSTILE] }],
   exercises: [{ id: 'e' + HOSTILE + id, title: HOSTILE, difficulty: HOSTILE, prompt: HOSTILE, starterCode: HOSTILE, solution: HOSTILE, hints: [HOSTILE] }],
 });
 
