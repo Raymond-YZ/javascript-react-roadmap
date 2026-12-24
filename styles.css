@@ -40,6 +40,9 @@
   --header-ink: #f3f4ec;
   --window: #ffd05f;
   --lamplight: #ffdc96;
+  /* On the ground, rings need a dark and a light tone: one of them stands out at any time of day. */
+  --ring: #75301c;
+  --ring-bands: 0 0 0 7px #fff;
   /* Quiet track colors, taken from the walls of the cabins and the cottages. */
   --timber: #7d5140;
   --slate: #45626e;
@@ -279,7 +282,8 @@ p .marks { margin-right: 6px; }
 .place.is-here:hover .plate { text-decoration-color: currentcolor; }
 .place.is-here .marks { background: #4d1d10; }
 .place.is-here .marks i:not(.on) { background: #a5715f; }
-.places .place[aria-current] .plate { outline: 2px solid var(--accent); outline-offset: 3px; }
+.place:focus-visible { outline-color: var(--ring); box-shadow: var(--ring-bands); }
+.places .place[aria-current] .plate { outline: 2px solid var(--ring); outline-offset: 3px; box-shadow: var(--ring-bands), 0 14px 26px -18px var(--shade); }
 
 .last { position: relative; padding: 110px 24px; }
 .last .panel { max-width: 640px; margin-inline: auto; }

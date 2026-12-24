@@ -81,6 +81,47 @@ test('resizing the window keeps the open panel off its house', async ({ app, pag
   })).toBe(false);
 });
 
+/** The colors along a line that leaves `locator` to the left, as relative luminance. */
+async function luminanceOutside(page, locator, distance) {
+  const box = await locator.boundingBox();
+  const shot = await page.screenshot({ animations: 'disabled', clip: { x: Math.round(box.x) - distance, y: Math.round(box.y + box.height / 2), width: distance, height: 1 } });
+  return page.evaluate(async (data) => {
+    const image = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob());
+    const canvas = new OffscreenCanvas(image.width, 1).getContext('2d');
+    canvas.drawImage(image, 0, 0);
+    const line = [...canvas.getImageData(0, 0, image.width, 1).data];
+    const part = (v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+    return Array.from({ length: image.width }, (_, i) => 0.2126 * part(line[i * 4]) + 0.7152 * part(line[i * 4 + 1]) + 0.0722 * part(line[i * 4 + 2]));
+  }, shot.toString('base64'));
+}
+const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+test('the focus ring and the outline of the open house stand out at every time of day', async ({ app, page }) => {
+  await app.open('#/module/js-prototypes', 'JavaScript');
+  const link = place(page, 'js-prototypes');
+  for (const [dusk, night] of [[0, 0], [0.3, 0], [0.62, 0], [0.62, 0.25], [0.62, 0.5], [0.62, 0.75], [0.62, 1]]) {
+    await page.locator('#view').evaluate((el, [d, n]) => { el.style.setProperty('--dusk', d); el.style.setProperty('--night', n); }, [dusk, night]);
+    for (const [what, target] of [['open', link.locator('.plate')], ['focus', link]]) {
+      if (what === 'focus') { await page.locator('#throw').focus(); await page.keyboard.press('Shift+Tab'); await link.focus(); }
+      const line = await luminanceOutside(page, target, 14);
+      const best = Math.max(...line.slice(4).map((c) => contrast(c, line[0])));
+      expect(best, `${what} ring at dusk ${dusk}, night ${night}`).toBeGreaterThanOrEqual(3);
+      expect(Math.max(...line.slice(4)) - Math.min(...line.slice(4)), 'two tones').toBeGreaterThan(0.5);
+    }
+  }
+});
+
+test('houses beside a lesson get the same focus ring', async ({ app, page }) => {
+  await app.open('#/lesson/js-types-equality');
+  await page.locator('#footer a').focus();
+  await page.keyboard.press('Shift+Tab');
+  const link = page.locator('.next-door .place').last();
+  await expect(link).toBeFocused();
+  await expect.poll(() => page.locator('#view').evaluate((el) => el.style.getPropertyValue('--night'))).toBe('1');
+  const line = await luminanceOutside(page, link, 14);
+  expect(Math.max(...line.slice(4).map((c) => contrast(c, line[0])))).toBeGreaterThanOrEqual(3);
+});
+
 test.describe('snowballs', () => {
   const start = progressWith({ lessons: ['js-types-typeof'] });
   // An empty corner of a house's box is not the house, so tests aim at its wall.
