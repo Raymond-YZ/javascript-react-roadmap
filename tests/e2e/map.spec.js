@@ -192,6 +192,35 @@ test('houses beside a lesson get the same focus ring', async ({ app, page }) => 
   expect(Math.max(...line.slice(4).map((c) => contrast(c, line[0])))).toBeGreaterThanOrEqual(3);
 });
 
+test('leaving a page takes its listeners and observers along', async ({ app, page }) => {
+  await page.addInitScript(() => {
+    window.observing = new Set();
+    window.ResizeObserver = class extends ResizeObserver {
+      observe(...args) { window.observing.add(this); super.observe(...args); }
+      disconnect() { window.observing.delete(this); super.disconnect(); }
+    };
+    // Counted where they are made: a leftover listener would throw into a snow layer that is no longer on the page.
+    window.thrown = 0;
+    const { append } = Element.prototype;
+    Element.prototype.append = function (...nodes) {
+      window.thrown += nodes.filter((n) => n.classList?.contains('snowball')).length;
+      append.apply(this, nodes);
+    };
+  });
+  await app.open('#/', 'JavaScript');
+  for (const [hash, heading] of [['#/track/react', 'React'], ['#/practice', 'Practice'], ['#/track/javascript', 'JavaScript'], ['#/progress', 'Your progress'], ['#/', 'JavaScript']]) {
+    await app.go(hash);
+    await expect(page.locator('h1')).toHaveText(heading);
+  }
+  expect(await page.evaluate(() => window.observing.size)).toBe(1);
+  await page.mouse.click(700, 120);
+  await expect(page.locator('.snow-splat')).toHaveCount(1);
+  expect(await page.evaluate(() => window.thrown)).toBe(1);
+  await app.go('#/practice');
+  await expect(page.locator('h1')).toHaveText('Practice');
+  expect(await page.evaluate(() => window.observing.size)).toBe(0);
+});
+
 test.describe('snowballs', () => {
   const start = progressWith({ lessons: ['js-types-typeof'] });
   // An empty corner of a house's box is not the house, so tests aim at its wall.
