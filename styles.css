@@ -220,7 +220,7 @@ p .marks { margin-right: 6px; }
 #topbar a { color: inherit; text-decoration: none; }
 .brand { margin-right: 16px; font-size: 1.4rem; letter-spacing: -0.02em; white-space: nowrap; }
 .sections { display: flex; gap: 22px; font-size: 1.06rem; }
-.sections a { padding-block: 6px; border-bottom: 1px solid transparent; color: #a9c0ba; }
+.sections a { padding-block: 6px; border-bottom: 1px solid transparent; }
 #topbar .sections a:not([aria-current]) { color: #b4c9c3; }
 #topbar .sections a:hover { color: var(--header-ink); }
 .sections a[aria-current] { border-color: var(--lamplight); }
